@@ -6,3 +6,4 @@ weights/*.ckpt
 third_party/MINIMA/weights/*.pth
 third_party/MINIMA/weights/*.ckpt
 .ipynb_checkpoints/
+samples/

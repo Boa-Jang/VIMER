@@ -73,11 +73,14 @@ warped = vgr.warp_image(moving, result['H'], fixed.shape[:2], result['poly'])
 
 `vgr.VesselSegmenter` and `vgr.Registrar` can be used separately (e.g. with your own vessel masks: build the inputs with `vgr.make_sample`).
 
+`demo.ipynb` walks through the same steps interactively (images → vessel masks → registration → visual check → point mapping); put your two images in `samples/` (not tracked) or edit the paths in its first cell.
+
 ## Layout
 
 ```
 register.py           command line: two images -> masks + transform + visualisations
 apply_transform.py    apply transform.json to points / images (numpy + OpenCV only)
+demo.ipynb            notebook version of register.py with figures
 vgr/
   vessel.py           modality profiles, SGP-TTA vessel segmenter (tiled inference for wide-field images)
   sgp_tta.py          SGP-TTA (progressive BatchNorm, entropy + skeleton-consistency adaptation)

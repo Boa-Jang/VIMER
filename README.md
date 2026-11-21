@@ -1,0 +1,104 @@
+# Vessel-guided multimodal retinal image registration
+
+Registers two retinal images of the same eye across **modalities** (colour fundus, FA, ICGA, autofluorescence, infrared, ...) and **fields of view** (45° to 200° ultra-widefield) without any training on the target data. Given two images it returns their vessel masks and a transform (homography + cubic polynomial field) that maps the moving image onto the fixed one.
+
+```
+fixed F, moving M  (+ vessel masks V_F, V_M from a test-time-adapted U-Net)
+ ├─ search   only when F is wide-field and M is not: the thick-vessel skeleton of M is matched to a soft
+ │           chamfer map of V_F over a scale × rotation grid (FFT correlation) → crop F around M at M's scale
+ ├─ match    dense cross-modal matcher (MINIMA-RoMa), run once → ~10,000 correspondences → RANSAC homography H
+ └─ refine   residuals of the same correspondences after H → keep only those that are locally coherent AND lie
+             on vessels in both images → trimmed-least-squares cubic polynomial P
+ output: moving → fixed = P(H · p)
+```
+
+Vessels are used for two decisions the matcher cannot make reliably across modalities: *where to look* (search) and *which correspondences to trust* (gate). The displacement itself is always measured by the matcher. Nothing is trained: the matcher uses public weights and the vessel network is adapted at test time, per image, from a single DRIVE-trained U-Net. One pair takes about 1 s on a GPU after the models are loaded (plus the vessel segmentation, 5–25 s per image depending on size).
+
+## Installation
+
+```bash
+git clone --recursive <this repository>
+cd vessel-guided-registration
+# PyTorch with CUDA from https://pytorch.org, then
+pip install -r requirements.txt
+```
+
+Weights (see `weights/README.md`):
+
+| file | what |
+|---|---|
+| `weights/DRIVE_unet.pth` | ResNet-50 U-Net trained on DRIVE (source model of the vessel segmentation) |
+| `third_party/MINIMA/weights/minima_roma.pth` | MINIMA-RoMa matcher (`third_party/MINIMA/weights/download.sh`) |
+
+The DINOv2 backbone used by RoMa is downloaded automatically on first use. If you cloned without `--recursive`: `git submodule update --init --recursive`.
+
+## Usage
+
+```bash
+python register.py FIXED.png MOVING.png --fixed-mod UWF --moving-mod CFP -o out/
+python register.py CFP.png FA.png --fixed-mod CFP --moving-mod FFA
+```
+
+`--fixed-mod` / `--moving-mod` name the modalities (`CFP`, `FAF`, `IR`, `RNFL`, `SDP`, `FFA`, `ICGA`, `UWF`, `UWFFA`, `UWFICGA`, `WFAF`, `WCFP`; aliases such as `AF`, `FA`, `ICG`, `WFAG`, `UWFA` work). A modality is fully described by two properties, so an unlisted one can be given with `--fixed-wide` / `--fixed-bright` (vessels brighter than the background, i.e. angiography) and the same for the moving image. **For a wide-field ↔ narrow-field pair the wide-field image must be the fixed image.**
+
+Outputs (all in the fixed-image frame):
+
+| file | content |
+|---|---|
+| `fixed_vessels.png`, `moving_vessels.png` (+ `_overlay.png`) | vessel masks from SGP-TTA |
+| `transform.json` | `H` (moving px → fixed px), `poly` (cubic field), `stats` (match counts, search score, timing) |
+| `moving_warped.png` | moving image warped onto the fixed image |
+| `checkerboard.png`, `blend.png` | fixed vs warped moving; the yellow outline is the footprint of the moving image |
+| `vessel_overlay.png` | fixed vessels red, warped moving vessels green, agreement yellow |
+
+Options: `--tta Source` (no test-time adaptation), `--no-refine` (homography only), `--rematch` (two-stage variant that re-runs the matcher after the homography; same accuracy with a dense matcher, twice the time), `--max-size N` (downscale very large images), `--device cpu`.
+
+Applying a saved transform needs only numpy and OpenCV:
+
+```bash
+python apply_transform.py out/transform.json --points 500 400              # moving px -> fixed px
+python apply_transform.py out/transform.json --inverse --points 1200 900   # fixed px -> moving px
+python apply_transform.py out/transform.json --warp MOVING.png FIXED.png warped.png
+```
+
+Python:
+
+```python
+import vgr
+fixed, moving = vgr.load_rgb('UWF.png'), vgr.load_rgb('CFP.png')
+result, seg_f, seg_m = vgr.register_pair(fixed, moving, 'UWF', 'CFP')      # result = {'H', 'poly', 'stats'}
+pts_fixed = vgr.map_points(result['H'], [[400, 300]], result['poly'])       # moving px -> fixed px
+warped = vgr.warp_image(moving, result['H'], fixed.shape[:2], result['poly'])
+```
+
+`vgr.VesselSegmenter` and `vgr.Registrar` can be used separately (e.g. with your own vessel masks: build the inputs with `vgr.make_sample`).
+
+## Layout
+
+```
+register.py           command line: two images -> masks + transform + visualisations
+apply_transform.py    apply transform.json to points / images (numpy + OpenCV only)
+vgr/
+  vessel.py           modality profiles, SGP-TTA vessel segmenter (tiled inference for wide-field images)
+  sgp_tta.py          SGP-TTA (progressive BatchNorm, entropy + skeleton-consistency adaptation)
+  prep.py             image loading, field-of-view masks, U-Net inference helpers
+  matcher.py          MINIMA-RoMa loader (third_party/MINIMA)
+  register.py         Registrar: search -> match -> refine
+  transform.py        homography + polynomial field: apply, invert, warp, save / load
+  visualize.py        checkerboard, blend, vessel agreement
+third_party/MINIMA    git submodule (https://github.com/LSXI7/MINIMA)
+weights/              DRIVE_unet.pth (not in git)
+```
+
+## Hyper-parameters (shared by every modality and dataset)
+
+| stage | parameter | value |
+|---|---|---|
+| vessels | U-Net input 512 px; wide-field tiles of W/4; SGP-TTA lr 1e-4, 1 step, temperature 5 | |
+| search | chamfer map width 512 px, softness 1.5 px; relative scale [0.20, 0.40] in 15 log steps; rotation ±12° in 3° steps; crop margin 15 % | |
+| match | MINIMA-RoMa, confidence threshold 0.2; RANSAC homography | |
+| refine | coherence: k = 30 neighbours, tolerance 3 px; vessel gate on both end points; cubic polynomial (10 monomials per coordinate), trimmed LS with threshold max(3 px, 3 × median), ≤ 5 iterations; ≥ 50 surviving matches | |
+
+## Citation
+
+Paper in preparation. Please also cite MINIMA (Jiang et al., CVPR 2025) and RoMa (Edstedt et al., CVPR 2024) for the matcher, and DRIVE for the vessel training data.

@@ -1,0 +1,15 @@
+# Tested with Python 3.11, CUDA 11.8. Install PyTorch first (https://pytorch.org), then `pip install -r requirements.txt`.
+torch>=2.1
+torchvision
+numpy>=1.24
+opencv-python>=4.8
+scipy>=1.10
+scikit-image>=0.21
+Pillow
+segmentation-models-pytorch>=0.3.3
+# MINIMA / RoMa (third_party/MINIMA)
+kornia>=0.7
+einops
+loguru
+yacs
+pytorch-lightning

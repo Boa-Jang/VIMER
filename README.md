@@ -2,6 +2,10 @@
 
 Registers two retinal images of the same eye across **modalities** (colour fundus, FA, ICGA, autofluorescence, infrared, ...) and **fields of view** (45° to 200° ultra-widefield) without any training on the target data. Given two images it returns their vessel masks and a transform (homography + cubic polynomial field) that maps the moving image onto the fixed one.
 
+![VIMER overview](images/overview.png)
+
+**(A)** Eight modalities of one eye are segmented (step 1) and registered to the colour fundus photograph (step 2). **(B)** One DRIVE-trained U-Net is adapted to every image with SGP-TTA; ultra-widefield images are processed in tiles. **(C)** When the fixed image is ultra-widefield, the thick-vessel skeleton of the moving image is matched to a soft chamfer map of the fixed vessels over scale, rotation and translation, and the fixed image is cropped around the best pose. **(D)** A dense matcher and RANSAC give a homography; correspondences that are locally consistent and lie on vessels are kept and fit a cubic polynomial.
+
 ```
 fixed F, moving M  (+ vessel masks V_F, V_M from a test-time-adapted U-Net)
  ├─ search   only when F is wide-field and M is not: the thick-vessel skeleton of M is matched to a soft
@@ -13,6 +17,12 @@ fixed F, moving M  (+ vessel masks V_F, V_M from a test-time-adapted U-Net)
 ```
 
 Vessels are used for two decisions the matcher cannot make reliably across modalities: *where to look* (search) and *which correspondences to trust* (gate). The displacement itself is always measured by the matcher. Nothing is trained: the matcher uses public weights and the vessel network is adapted at test time, per image, from a single DRIVE-trained U-Net. One pair takes about 1 s on a GPU after the models are loaded (plus the vessel segmentation, 5–25 s per image depending on size).
+
+## Example: eight modalities of one eye
+
+![Multimodal registration of one eye](images/multi_registration.jpg)
+
+**(A)** Top: original images with the rTRE of each pair (\* = wide-field fixed image, rTRE relative to its diagonal). Bottom: each image mapped into the colour-fundus coordinates with the colour-fundus vessel outline (green) on top, and the vessel Dice. **(B)** Sector mosaic and **(C)** checkerboard of all modalities in colour-fundus coordinates. **(D)** Footprints of the registered images on the ultra-widefield image.
 
 ## Installation
 
@@ -99,8 +109,8 @@ weights/              DRIVE_unet.pth (not in git)
 |---|---|---|
 | vessels | U-Net input 512 px; wide-field tiles of W/4; SGP-TTA lr 1e-4, 1 step, temperature 5 | |
 | search | chamfer map width 512 px, softness 1.5 px; relative scale [0.20, 0.40] in 15 log steps; rotation ±12° in 3° steps; crop margin 15 % | |
-| match | MINIMA-RoMa, confidence threshold 0.2; RANSAC homography | |
-| refine | coherence: k = 30 neighbours, tolerance 3 px; vessel gate on both end points; cubic polynomial (10 monomials per coordinate), trimmed LS with threshold max(3 px, 3 × median), ≤ 5 iterations; ≥ 50 surviving matches | |
+| match | MINIMA-RoMa (longer side 640 px), 10,000 certainty-sampled matches; OpenCV RANSAC homography, 3 px | |
+| refine | coherence: k = 30 neighbours, residual vectors connected when they differ by < 6 px + 0.1 × distance, largest low-residual component; vessel gate on both end points; cubic polynomial (10 monomials per coordinate), trimmed LS with threshold max(3 px, 3 × median), ≤ 5 iterations; ≥ 50 surviving matches | |
 
 ## Citation
 

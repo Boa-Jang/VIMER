@@ -4,7 +4,10 @@ Registers two retinal images of the same eye across **modalities** (colour fundu
 
 ![VIMER overview](images/overview.png)
 
-**(A)** Eight modalities of one eye are segmented (step 1) and registered to the colour fundus photograph (step 2). **(B)** One DRIVE-trained U-Net is adapted to every image with [SGP-TTA](https://github.com/Boa-Jang/SGP-TTA); ultra-widefield images are processed in tiles. **(C)** When the fixed image is ultra-widefield, the thick-vessel skeleton of the moving image is matched to a soft chamfer map of the fixed vessels over scale, rotation and translation, and the fixed image is cropped around the best pose. **(D)** A dense matcher and RANSAC give a homography; correspondences that are locally consistent and lie on vessels are kept and fit a cubic polynomial.
+- **(A)** Eight modalities of one eye are segmented (step 1) and registered to the colour fundus photograph (step 2).
+- **(B)** One DRIVE-trained U-Net is adapted to every image with [SGP-TTA](https://github.com/Boa-Jang/SGP-TTA); ultra-widefield images are processed in tiles.
+- **(C)** When the fixed image is ultra-widefield, the thick-vessel skeleton of the moving image is matched to a soft chamfer map of the fixed vessels over scale, rotation and translation, and the fixed image is cropped around the best pose.
+- **(D)** A dense matcher and RANSAC give a homography; correspondences that are locally consistent and lie on vessels are kept and fit a cubic polynomial.
 
 ```
 fixed F, moving M  (+ vessel masks V_F, V_M from a test-time-adapted U-Net)
@@ -22,7 +25,9 @@ Vessels are used for two decisions the matcher cannot make reliably across modal
 
 ![Multimodal registration of one eye](images/multi_registration.jpg)
 
-**(A)** Top: original images with the rTRE of each pair (\* = wide-field fixed image, rTRE relative to its diagonal). Bottom: each image mapped into the colour-fundus coordinates with the colour-fundus vessel outline (green) on top, and the vessel Dice. **(B)** Sector mosaic and **(C)** checkerboard of all modalities in colour-fundus coordinates. **(D)** Footprints of the registered images on the ultra-widefield image.
+- **(A)** Top: original images with the rTRE of each pair (\* = wide-field fixed image, rTRE relative to its diagonal). Bottom: each image mapped into the colour-fundus coordinates with the colour-fundus vessel outline (green) on top, and the vessel Dice.
+- **(B)** Sector mosaic and **(C)** checkerboard of all modalities in colour-fundus coordinates.
+- **(D)** Footprints of the registered images on the ultra-widefield image.
 
 ## Installation
 

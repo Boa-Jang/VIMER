@@ -1,4 +1,4 @@
-# Vessel-guided multimodal retinal image registration
+# VIMER: vessel-guided multimodal retinal image registration
 
 Registers two retinal images of the same eye across **modalities** (colour fundus, FA, ICGA, autofluorescence, infrared, ...) and **fields of view** (45° to 200° ultra-widefield) without any training on the target data. Given two images it returns their vessel masks and a transform (homography + cubic polynomial field) that maps the moving image onto the fixed one.
 
@@ -18,7 +18,7 @@ Vessels are used for two decisions the matcher cannot make reliably across modal
 
 ```bash
 git clone --recursive <this repository>
-cd vessel-guided-registration
+cd VIMER
 # PyTorch with CUDA from https://pytorch.org, then
 pip install -r requirements.txt
 ```
@@ -64,14 +64,14 @@ python apply_transform.py out/transform.json --warp MOVING.png FIXED.png warped.
 Python:
 
 ```python
-import vgr
-fixed, moving = vgr.load_rgb('UWF.png'), vgr.load_rgb('CFP.png')
-result, seg_f, seg_m = vgr.register_pair(fixed, moving, 'UWF', 'CFP')      # result = {'H', 'poly', 'stats'}
-pts_fixed = vgr.map_points(result['H'], [[400, 300]], result['poly'])       # moving px -> fixed px
-warped = vgr.warp_image(moving, result['H'], fixed.shape[:2], result['poly'])
+import vimer
+fixed, moving = vimer.load_rgb('UWF.png'), vimer.load_rgb('CFP.png')
+result, seg_f, seg_m = vimer.register_pair(fixed, moving, 'UWF', 'CFP')      # result = {'H', 'poly', 'stats'}
+pts_fixed = vimer.map_points(result['H'], [[400, 300]], result['poly'])       # moving px -> fixed px
+warped = vimer.warp_image(moving, result['H'], fixed.shape[:2], result['poly'])
 ```
 
-`vgr.VesselSegmenter` and `vgr.Registrar` can be used separately (e.g. with your own vessel masks: build the inputs with `vgr.make_sample`).
+`vimer.VesselSegmenter` and `vimer.Registrar` can be used separately (e.g. with your own vessel masks: build the inputs with `vimer.make_sample`).
 
 `demo.ipynb` walks through the same steps interactively (images → vessel masks → registration → visual check → point mapping); put your two images in `samples/` (not tracked) or edit the paths in its first cell.
 
@@ -81,7 +81,7 @@ warped = vgr.warp_image(moving, result['H'], fixed.shape[:2], result['poly'])
 register.py           command line: two images -> masks + transform + visualisations
 apply_transform.py    apply transform.json to points / images (numpy + OpenCV only)
 demo.ipynb            notebook version of register.py with figures
-vgr/
+vimer/
   vessel.py           modality profiles, SGP-TTA vessel segmenter (tiled inference for wide-field images)
   sgp_tta.py          SGP-TTA (progressive BatchNorm, entropy + skeleton-consistency adaptation)
   prep.py             image loading, field-of-view masks, U-Net inference helpers

@@ -12,7 +12,7 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from vgr.transform import load_transform, map_points, map_points_inverse, warp_image, moving_footprint
+from vimer.transform import load_transform, map_points, map_points_inverse, warp_image, moving_footprint
 
 
 def main():

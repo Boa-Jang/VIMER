@@ -4,7 +4,7 @@ Registers two retinal images of the same eye across **modalities** (colour fundu
 
 ![VIMER overview](images/overview.png)
 
-**(A)** Eight modalities of one eye are segmented (step 1) and registered to the colour fundus photograph (step 2). **(B)** One DRIVE-trained U-Net is adapted to every image with SGP-TTA; ultra-widefield images are processed in tiles. **(C)** When the fixed image is ultra-widefield, the thick-vessel skeleton of the moving image is matched to a soft chamfer map of the fixed vessels over scale, rotation and translation, and the fixed image is cropped around the best pose. **(D)** A dense matcher and RANSAC give a homography; correspondences that are locally consistent and lie on vessels are kept and fit a cubic polynomial.
+**(A)** Eight modalities of one eye are segmented (step 1) and registered to the colour fundus photograph (step 2). **(B)** One DRIVE-trained U-Net is adapted to every image with [SGP-TTA](https://github.com/Boa-Jang/SGP-TTA); ultra-widefield images are processed in tiles. **(C)** When the fixed image is ultra-widefield, the thick-vessel skeleton of the moving image is matched to a soft chamfer map of the fixed vessels over scale, rotation and translation, and the fixed image is cropped around the best pose. **(D)** A dense matcher and RANSAC give a homography; correspondences that are locally consistent and lie on vessels are kept and fit a cubic polynomial.
 
 ```
 fixed F, moving M  (+ vessel masks V_F, V_M from a test-time-adapted U-Net)
@@ -16,7 +16,7 @@ fixed F, moving M  (+ vessel masks V_F, V_M from a test-time-adapted U-Net)
  output: moving → fixed = P(H · p)
 ```
 
-Vessels are used for two decisions the matcher cannot make reliably across modalities: *where to look* (search) and *which correspondences to trust* (gate). The displacement itself is always measured by the matcher. Nothing is trained: the matcher uses public weights and the vessel network is adapted at test time, per image, from a single DRIVE-trained U-Net. One pair takes about 1 s on a GPU after the models are loaded (plus the vessel segmentation, 5–25 s per image depending on size).
+Vessels are used for two decisions the matcher cannot make reliably across modalities: *where to look* (search) and *which correspondences to trust* (gate). The displacement itself is always measured by the matcher. Nothing is trained: the matcher uses public weights and the vessel network is adapted at test time, per image, from a single DRIVE-trained U-Net with [SGP-TTA](https://github.com/Boa-Jang/SGP-TTA). One pair takes about 1 s on a GPU after the models are loaded (plus the vessel segmentation, 5–25 s per image depending on size).
 
 ## Example: eight modalities of one eye
 
@@ -37,7 +37,7 @@ Weights (see `weights/README.md`):
 
 | file | what |
 |---|---|
-| `weights/DRIVE_unet.pth` | ResNet-50 U-Net trained on DRIVE (source model of the vessel segmentation) |
+| `weights/DRIVE_unet.pth` | ResNet-50 U-Net trained on DRIVE (source model of the vessel segmentation), the checkpoint released with [SGP-TTA](https://github.com/Boa-Jang/SGP-TTA): [Google Drive](https://drive.google.com/drive/folders/1QS-IQ3GwHPEJgSvr_lJzYCkiFbkuqFcn?usp=drive_link) |
 | `third_party/MINIMA/weights/minima_roma.pth` | MINIMA-RoMa matcher (`third_party/MINIMA/weights/download.sh`) |
 
 The DINOv2 backbone used by RoMa is downloaded automatically on first use. If you cloned without `--recursive`: `git submodule update --init --recursive`.
@@ -93,7 +93,7 @@ apply_transform.py    apply transform.json to points / images (numpy + OpenCV on
 demo.ipynb            notebook version of register.py with figures
 vimer/
   vessel.py           modality profiles, SGP-TTA vessel segmenter (tiled inference for wide-field images)
-  sgp_tta.py          SGP-TTA (progressive BatchNorm, entropy + skeleton-consistency adaptation)
+  sgp_tta.py          SGP-TTA (progressive BatchNorm, entropy + skeleton-consistency adaptation), from https://github.com/Boa-Jang/SGP-TTA
   prep.py             image loading, field-of-view masks, U-Net inference helpers
   matcher.py          MINIMA-RoMa loader (third_party/MINIMA)
   register.py         Registrar: search -> match -> refine
@@ -107,11 +107,26 @@ weights/              DRIVE_unet.pth (not in git)
 
 | stage | parameter | value |
 |---|---|---|
-| vessels | U-Net input 512 px; wide-field tiles of W/4; SGP-TTA lr 1e-4, 1 step, temperature 5 | |
+| vessels | U-Net input 512 px; wide-field tiles of W/4; [SGP-TTA](https://github.com/Boa-Jang/SGP-TTA) lr 1e-4, 1 step, temperature 5 | |
 | search | chamfer map width 512 px, softness 1.5 px; relative scale [0.20, 0.40] in 15 log steps; rotation ±12° in 3° steps; crop margin 15 % | |
 | match | MINIMA-RoMa (longer side 640 px), 10,000 certainty-sampled matches; OpenCV RANSAC homography, 3 px | |
 | refine | coherence: k = 30 neighbours, residual vectors connected when they differ by < 6 px + 0.1 × distance, largest low-residual component; vessel gate on both end points; cubic polynomial (10 monomials per coordinate), trimmed LS with threshold max(3 px, 3 × median), ≤ 5 iterations; ≥ 50 surviving matches | |
 
+## License
+
+VIMER is licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) (Attribution-NonCommercial 4.0 International): you may use, share and adapt it for **non-commercial** purposes with appropriate credit. Commercial use requires separate written permission from the copyright holder (Boa Jang). See [`LICENSE`](LICENSE). `vimer/sgp_tta.py` comes from [SGP-TTA](https://github.com/Boa-Jang/SGP-TTA) (same license); `third_party/MINIMA` keeps its own license (Apache 2.0).
+
 ## Citation
 
-Paper in preparation. Please also cite MINIMA (Jiang et al., CVPR 2025) and RoMa (Edstedt et al., CVPR 2024) for the matcher, and DRIVE for the vessel training data.
+Paper in preparation. The vessel segmentation uses SGP-TTA (https://github.com/Boa-Jang/SGP-TTA); please cite it as well:
+
+```bibtex
+@inproceedings{jang2027sgptta,
+  title     = {Skeleton-Guided Progressive Test-Time Adaptation for Thin Curvilinear Structures},
+  author    = {Jang, Boa and Lee, JunGyu and Lee, Gwanho and Choi, Jinwook and Kim, Young-Gon},
+  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence (AAAI)},
+  year      = {2027}
+}
+```
+
+Please also cite MINIMA (Jiang et al., CVPR 2025) and RoMa (Edstedt et al., CVPR 2024) for the matcher, and DRIVE for the vessel training data.

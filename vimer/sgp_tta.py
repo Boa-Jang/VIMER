@@ -1,3 +1,7 @@
+"""SGP-TTA: Skeleton-Guided Progressive Test-Time Adaptation for Thin Curvilinear Structures (Jang et al., AAAI 2027).
+Official code and DRIVE checkpoint: https://github.com/Boa-Jang/SGP-TTA
+Copyright (c) 2026 Boa Jang. Licensed under CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/).
+"""
 import copy
 
 import torch

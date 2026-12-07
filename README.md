@@ -23,7 +23,7 @@ Vessels are used for two decisions the matcher cannot make reliably across modal
 
 ## Example: eight modalities of one eye
 
-![Multimodal registration of one eye](images/multi_registration.jpg)
+![Multimodal registration of one eye](images/multi_registration.png)
 
 - **(A)** Top: original images with the rTRE of each pair (\* = wide-field fixed image, rTRE relative to its diagonal). Bottom: each image mapped into the colour-fundus coordinates with the colour-fundus vessel outline (green) on top, and the vessel Dice.
 - **(B)** Sector mosaic and **(C)** checkerboard of all modalities in colour-fundus coordinates.
@@ -54,7 +54,7 @@ python register.py FIXED.png MOVING.png --fixed-mod UWF --moving-mod CFP -o out/
 python register.py CFP.png FA.png --fixed-mod CFP --moving-mod FFA
 ```
 
-`--fixed-mod` / `--moving-mod` name the modalities (`CFP`, `FAF`, `IR`, `RNFL`, `SDP`, `FFA`, `ICGA`, `UWF`, `UWFFA`, `UWFICGA`, `WFAF`, `WCFP`; aliases such as `AF`, `FA`, `ICG`, `WFAG`, `UWFA` work). A modality is fully described by two properties, so an unlisted one can be given with `--fixed-wide` / `--fixed-bright` (vessels brighter than the background, i.e. angiography) and the same for the moving image. **For a wide-field ↔ narrow-field pair the wide-field image must be the fixed image.**
+`--fixed-mod` / `--moving-mod` name the modalities (`CFP`, `FAF`, `IR`, `RFFP`, `DP`, `FFA`, `ICGA`, `UWF`, `UWFFA`, `UWFICGA`, `WFAF`, `WCFP`; aliases such as `AF`, `FA`, `RNFL`, `SDP`, `ICG`, `WFAG`, `UWFA` work). A modality is fully described by two properties, so an unlisted one can be given with `--fixed-wide` / `--fixed-bright` (vessels brighter than the background, i.e. angiography) and the same for the moving image. **For a wide-field ↔ narrow-field pair the wide-field image must be the fixed image.**
 
 Outputs (all in the fixed-image frame):
 

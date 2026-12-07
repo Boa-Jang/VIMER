@@ -68,13 +68,20 @@ Outputs (all in the fixed-image frame):
 
 Options: `--tta Source` (no test-time adaptation), `--no-refine` (homography only), `--rematch` (two-stage variant that re-runs the matcher after the homography; same accuracy with a dense matcher, twice the time), `--max-size N` (downscale very large images), `--device cpu`.
 
-Applying a saved transform needs only numpy and OpenCV:
+A saved transform can be applied again without re-running the registration (numpy and OpenCV only):
 
 ```bash
-python apply_transform.py out/transform.json --points 500 400              # moving px -> fixed px
-python apply_transform.py out/transform.json --inverse --points 1200 900   # fixed px -> moving px
 python apply_transform.py out/transform.json --warp MOVING.png FIXED.png warped.png
 ```
+
+**Corresponding points (optional).** No points are needed for the registration itself. To find where a location in one image lies in the other (e.g. to transfer a lesion annotation), give its pixel coordinates `x y` (origin at the top-left corner; several points as `x1 y1 x2 y2 ...`):
+
+```bash
+python apply_transform.py out/transform.json --points 500 400              # point (x, y) in the moving image -> fixed image
+python apply_transform.py out/transform.json --inverse --points 1200 900   # point (x, y) in the fixed image -> moving image
+```
+
+Each point is printed as `(x, y) -> (x', y')`. Only points inside the area covered by both images are meaningful.
 
 Python:
 
@@ -82,8 +89,8 @@ Python:
 import vimer
 fixed, moving = vimer.load_rgb('UWF.png'), vimer.load_rgb('CFP.png')
 result, seg_f, seg_m = vimer.register_pair(fixed, moving, 'UWF', 'CFP')      # result = {'H', 'poly', 'stats'}
-pts_fixed = vimer.map_points(result['H'], [[400, 300]], result['poly'])       # moving px -> fixed px
 warped = vimer.warp_image(moving, result['H'], fixed.shape[:2], result['poly'])
+pts_fixed = vimer.map_points(result['H'], [[400, 300]], result['poly'])       # optional: point (x, y) in moving -> fixed
 ```
 
 `vimer.VesselSegmenter` and `vimer.Registrar` can be used separately (e.g. with your own vessel masks: build the inputs with `vimer.make_sample`).

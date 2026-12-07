@@ -121,6 +121,7 @@ weights/              DRIVE_unet.pth (not in git)
 
 VIMER is licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) (Attribution-NonCommercial 4.0 International): you may use, share and adapt it for **non-commercial** purposes with appropriate credit. Commercial use requires separate written permission from the copyright holder (Boa Jang). See [`LICENSE`](LICENSE). `vimer/sgp_tta.py` comes from [SGP-TTA](https://github.com/Boa-Jang/SGP-TTA) (same license); `third_party/MINIMA` keeps its own license (Apache 2.0).
 
+<!-- Citation: hidden until the paper is out
 ## Citation
 
 Paper in preparation. The vessel segmentation uses SGP-TTA (https://github.com/Boa-Jang/SGP-TTA); please cite it as well:
@@ -135,3 +136,4 @@ Paper in preparation. The vessel segmentation uses SGP-TTA (https://github.com/B
 ```
 
 Please also cite MINIMA (Jiang et al., CVPR 2025) and RoMa (Edstedt et al., CVPR 2024) for the matcher, and DRIVE for the vessel training data.
+-->

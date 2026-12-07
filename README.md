@@ -1,6 +1,8 @@
-# VIMER: vessel-guided multimodal retinal image registration
+# VIMER: Vessel-Informed Matching Enhancement for Retinal Registration
 
-Registers two retinal images of the same eye across **modalities** (colour fundus, FA, ICGA, autofluorescence, infrared, ...) and **fields of view** (45° to 200° ultra-widefield) without any training on the target data. Given two images it returns their vessel masks and a transform (homography + cubic polynomial field) that maps the moving image onto the fixed one.
+Code for *VIMER: Vessel-Informed Matching Enhancement for Retinal Registration Across Modalities, Devices, and Fields of View* (paper in preparation).
+
+Registers two retinal images of the same eye across **modalities** (colour fundus, FA, ICGA, autofluorescence, infrared, ...), **devices** and **fields of view** (45° to 200° ultra-widefield) without any training on the target data. Given two images it returns their vessel masks and a transform (homography + cubic polynomial field) that maps the moving image onto the fixed one.
 
 ![VIMER overview](images/overview.png)
 

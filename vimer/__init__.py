@@ -1,4 +1,4 @@
-"""Vessel-guided multimodal retinal image registration (test-time-adapted vessel masks + dense matcher + vessel-gated polynomial refinement)."""
+"""VIMER: Vessel-Informed Matching Enhancement for Retinal Registration (test-time-adapted vessel masks + dense matcher + vessel-gated polynomial refinement)."""
 from .vessel import VesselSegmenter, Profile, get_profile, register, roi_for, matcher_input, PROFILES
 from .register import Registrar, make_sample
 from .transform import map_points, map_points_inverse, warp_image, moving_footprint, save_transform, load_transform
